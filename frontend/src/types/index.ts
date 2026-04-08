@@ -34,6 +34,7 @@ export interface GraphResult {
   poster_url?: string
   movie?: string
   shared_director?: string
+  shared_genres?: number
 }
 
 export interface RagResult {

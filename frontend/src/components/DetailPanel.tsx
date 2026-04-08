@@ -37,16 +37,22 @@ export function DetailPanel({ movie, sources }: Props) {
 
       {graphSource && (
         <div>
-          <h3 className="text-sm font-semibold text-gray-600 mb-1">图谱关联</h3>
-          <div className="bg-blue-50 rounded p-3 text-sm">
+          <h3 className="text-sm font-semibold text-gray-600 mb-2">图谱关联</h3>
+          <div className="bg-blue-50 rounded p-3 text-sm space-y-1">
             {graphSource.shared_director && <p>同导演: {graphSource.shared_director}</p>}
+            {graphSource.shared_genres && (
+              <p>共同类型: {graphSource.shared_genres} 个</p>
+            )}
+            {!graphSource.shared_director && !graphSource.shared_genres && (
+              <p>通过知识图谱关联发现</p>
+            )}
           </div>
         </div>
       )}
 
       {ragSources.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold text-gray-600 mb-1">影评匹配</h3>
+          <h3 className="text-sm font-semibold text-gray-600 mb-2">影评匹配</h3>
           <div className="space-y-2">
             {ragSources.map((r, i) => (
               <div key={i} className="bg-green-50 rounded p-3 text-sm">
@@ -56,6 +62,10 @@ export function DetailPanel({ movie, sources }: Props) {
             ))}
           </div>
         </div>
+      )}
+
+      {!graphSource && ragSources.length === 0 && (
+        <p className="text-gray-400 text-sm">暂无来源数据</p>
       )}
     </div>
   )
