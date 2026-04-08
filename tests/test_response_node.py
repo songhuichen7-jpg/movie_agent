@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import MagicMock, AsyncMock
+from unittest.mock import MagicMock, AsyncMock, patch
 from backend.graph.nodes.response_node import response_node
 
 
@@ -18,7 +18,12 @@ async def test_response_node_generates_reply():
         "context_cache": {},
     }
 
-    result = await response_node(state, llm=mock_llm)
+    mock_neo4j = AsyncMock()
+    mock_neo4j.run_query = AsyncMock(return_value=[
+        {"tmdb_id": 157336, "poster_url": "https://image.tmdb.org/t/p/w500/test.jpg"}
+    ])
+
+    result = await response_node(state, llm=mock_llm, neo4j_service=mock_neo4j)
     assert "recommendations" in result
     assert "context_cache" in result
     assert len(result["messages"]) == 1
