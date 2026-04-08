@@ -16,12 +16,14 @@ def test_parse_movie_detail(tmdb_service):
         "release_date": "1999-10-15",
         "vote_average": 8.4,
         "genres": [{"id": 18, "name": "Drama"}],
+        "poster_path": "/pB8BM7pdSp6B6Ih7QI4S2t0POsFJ.jpg",
     }
     movie = tmdb_service.parse_movie(raw)
     assert movie["tmdb_id"] == 550
     assert movie["title"] == "Fight Club"
     assert movie["rating"] == 8.4
     assert movie["genres"] == ["Drama"]
+    assert movie["poster_url"] == "https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7QI4S2t0POsFJ.jpg"
 
 
 def test_parse_credits(tmdb_service):

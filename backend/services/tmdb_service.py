@@ -12,7 +12,10 @@ class TMDBService:
             timeout=30.0,
         )
 
+    POSTER_BASE_URL = "https://image.tmdb.org/t/p/w500"
+
     def parse_movie(self, raw: dict) -> dict:
+        poster_path = raw.get("poster_path", "")
         return {
             "tmdb_id": raw["id"],
             "title": raw["title"],
@@ -20,6 +23,7 @@ class TMDBService:
             "release_date": raw.get("release_date", ""),
             "rating": raw.get("vote_average", 0.0),
             "genres": [g["name"] for g in raw.get("genres", [])],
+            "poster_url": f"{self.POSTER_BASE_URL}{poster_path}" if poster_path else "",
         }
 
     def parse_credits(self, raw_credits: dict) -> dict:

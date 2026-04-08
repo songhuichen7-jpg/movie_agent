@@ -18,11 +18,22 @@ export function DetailPanel({ movie, sources }: Props) {
   const ragSources = sources?.rag.filter(r => r.tmdb_id === movie.tmdb_id) || []
 
   return (
-    <div className="p-6 space-y-4">
-      <h2 className="text-xl font-bold text-gray-900">{movie.title}</h2>
-      {movie.rating && (
-        <p className="text-yellow-600 font-medium">评分: {movie.rating}</p>
-      )}
+    <div className="p-6 space-y-4 overflow-y-auto h-full">
+      <div className="flex gap-4">
+        {movie.poster_url && (
+          <img
+            src={movie.poster_url}
+            alt={movie.title}
+            className="w-32 h-48 rounded-lg object-cover shadow-md flex-shrink-0"
+          />
+        )}
+        <div>
+          <h2 className="text-xl font-bold text-gray-900">{movie.title}</h2>
+          {movie.rating && (
+            <p className="text-yellow-600 font-medium mt-1">评分: {movie.rating}</p>
+          )}
+        </div>
+      </div>
 
       {graphSource && (
         <div>

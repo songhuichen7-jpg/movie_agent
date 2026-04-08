@@ -19,7 +19,8 @@ class Neo4jService:
         cypher = """
         MERGE (m:Movie {tmdb_id: $tmdb_id})
         SET m.title = $title, m.overview = $overview,
-            m.release_date = $release_date, m.rating = $rating
+            m.release_date = $release_date, m.rating = $rating,
+            m.poster_url = $poster_url
         """
         params = {
             "tmdb_id": movie["tmdb_id"],
@@ -27,6 +28,7 @@ class Neo4jService:
             "overview": movie.get("overview", ""),
             "release_date": movie.get("release_date", ""),
             "rating": movie.get("rating", 0.0),
+            "poster_url": movie.get("poster_url", ""),
         }
         return cypher, params
 
@@ -75,7 +77,7 @@ class Neo4jService:
             MATCH (m:Movie)-[:DIRECTED_BY]->(d:Person)<-[:DIRECTED_BY]-(other:Movie)
             WHERE m.tmdb_id IN $input_ids AND NOT other.tmdb_id IN $input_ids
             RETURN DISTINCT other.tmdb_id AS tmdb_id, other.title AS title,
-                   other.rating AS rating, d.name AS shared_director
+                   other.rating AS rating, other.poster_url AS poster_url, d.name AS shared_director
             ORDER BY other.rating DESC LIMIT 20
             """
         elif strategy == "genre":
@@ -84,14 +86,14 @@ class Neo4jService:
             WHERE m.tmdb_id IN $input_ids AND NOT other.tmdb_id IN $input_ids
             WITH other, COUNT(DISTINCT g) AS shared_genres
             RETURN other.tmdb_id AS tmdb_id, other.title AS title,
-                   other.rating AS rating, shared_genres
+                   other.rating AS rating, other.poster_url AS poster_url, shared_genres
             ORDER BY shared_genres DESC, other.rating DESC LIMIT 20
             """
         else:
             cypher = """
             MATCH (m:Movie)-[:DIRECTED_BY]->(d:Person)<-[:DIRECTED_BY]-(other:Movie)
             WHERE m.tmdb_id IN $input_ids AND NOT other.tmdb_id IN $input_ids
-            RETURN DISTINCT other.tmdb_id AS tmdb_id, other.title AS title, other.rating AS rating
+            RETURN DISTINCT other.tmdb_id AS tmdb_id, other.title AS title, other.rating AS rating, other.poster_url AS poster_url
             ORDER BY other.rating DESC LIMIT 20
             """
         return cypher, {"input_ids": tmdb_ids}
@@ -109,7 +111,7 @@ class Neo4jService:
     def build_explore_genre_cypher(genre_name: str) -> tuple[str, dict]:
         cypher = """
         MATCH (g:Genre {name: $genre_name})<-[:HAS_GENRE]-(m:Movie)
-        RETURN m.tmdb_id AS tmdb_id, m.title AS title, m.rating AS rating
+        RETURN m.tmdb_id AS tmdb_id, m.title AS title, m.rating AS rating, m.poster_url AS poster_url
         ORDER BY m.rating DESC LIMIT 20
         """
         return cypher, {"genre_name": genre_name}

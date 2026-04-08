@@ -12,6 +12,7 @@ export interface MovieRecommendation {
   tmdb_id: number
   title: string
   rating?: number
+  poster_url?: string
   matched_content?: string
   source?: string
   shared_director?: string
@@ -22,6 +23,7 @@ export interface GraphResult {
   tmdb_id: number
   title: string
   rating?: number
+  poster_url?: string
   movie?: string
   shared_director?: string
 }
