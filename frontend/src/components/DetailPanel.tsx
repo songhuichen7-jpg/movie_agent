@@ -1,0 +1,51 @@
+import type { MovieRecommendation, ChatResponse } from '../types'
+
+interface Props {
+  movie: MovieRecommendation | null
+  sources: ChatResponse['sources'] | null
+}
+
+export function DetailPanel({ movie, sources }: Props) {
+  if (!movie) {
+    return (
+      <div className="flex items-center justify-center h-full text-gray-400">
+        <p>点击左侧电影卡片查看详情</p>
+      </div>
+    )
+  }
+
+  const graphSource = sources?.graph.find(g => g.tmdb_id === movie.tmdb_id)
+  const ragSources = sources?.rag.filter(r => r.tmdb_id === movie.tmdb_id) || []
+
+  return (
+    <div className="p-6 space-y-4">
+      <h2 className="text-xl font-bold text-gray-900">{movie.title}</h2>
+      {movie.rating && (
+        <p className="text-yellow-600 font-medium">评分: {movie.rating}</p>
+      )}
+
+      {graphSource && (
+        <div>
+          <h3 className="text-sm font-semibold text-gray-600 mb-1">图谱关联</h3>
+          <div className="bg-blue-50 rounded p-3 text-sm">
+            {graphSource.shared_director && <p>同导演: {graphSource.shared_director}</p>}
+          </div>
+        </div>
+      )}
+
+      {ragSources.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold text-gray-600 mb-1">影评匹配</h3>
+          <div className="space-y-2">
+            {ragSources.map((r, i) => (
+              <div key={i} className="bg-green-50 rounded p-3 text-sm">
+                <p className="text-gray-700">{r.matched_content}</p>
+                <p className="text-xs text-gray-400 mt-1">来源: {r.source}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
