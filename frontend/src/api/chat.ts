@@ -1,8 +1,9 @@
-import type { ChatResponse } from '../types'
+import type { ChatResponse, StepEvent } from '../types'
 
 export async function sendMessage(
   message: string,
   threadId: string | null,
+  onStep: (step: StepEvent) => void,
   onMessage: (data: ChatResponse) => void,
   onDone: () => void,
   onError: (error: string) => void,
@@ -23,6 +24,7 @@ export async function sendMessage(
 
   const decoder = new TextDecoder()
   let buffer = ''
+  let currentEvent = ''
 
   while (true) {
     const { done, value } = await reader.read()
@@ -33,21 +35,28 @@ export async function sendMessage(
     buffer = lines.pop() || ''
 
     for (const line of lines) {
-      if (line.startsWith('data: ')) {
+      if (line.startsWith('event: ')) {
+        currentEvent = line.slice(7).trim()
+      } else if (line.startsWith('data: ')) {
         const data = line.slice(6)
-        if (data === '{}') {
+
+        if (currentEvent === 'step') {
+          try {
+            const step = JSON.parse(data) as StepEvent
+            onStep(step)
+          } catch { /* ignore */ }
+        } else if (currentEvent === 'message') {
+          try {
+            const parsed = JSON.parse(data) as ChatResponse
+            onMessage(parsed)
+          } catch { /* ignore */ }
+        } else if (currentEvent === 'done') {
           onDone()
-          continue
+        } else if (currentEvent === 'error') {
+          onError('Server error')
         }
-        try {
-          const parsed = JSON.parse(data) as ChatResponse
-          onMessage(parsed)
-        } catch {
-          // ignore parse failures
-        }
-      }
-      if (line.startsWith('event: error')) {
-        onError('Server error')
+
+        currentEvent = ''
       }
     }
   }

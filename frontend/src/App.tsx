@@ -3,7 +3,7 @@ import { ChatPanel } from './components/ChatPanel'
 import { DetailPanel } from './components/DetailPanel'
 
 export default function App() {
-  const { messages, isLoading, send, resetChat, selectedMovie, setSelectedMovie, lastSources } = useChat()
+  const { messages, isLoading, send, resetChat, selectedMovie, setSelectedMovie, lastSources, currentSteps } = useChat()
 
   return (
     <div className="h-screen flex flex-col bg-white">
@@ -22,6 +22,7 @@ export default function App() {
           <ChatPanel
             messages={messages}
             isLoading={isLoading}
+            currentSteps={currentSteps}
             onSend={send}
             onSelectMovie={setSelectedMovie}
           />

@@ -1,21 +1,23 @@
 import { useState, useRef, useEffect } from 'react'
 import { MessageBubble } from './MessageBubble'
-import type { ChatMessage, MovieRecommendation } from '../types'
+import { StepIndicator } from './StepIndicator'
+import type { ChatMessage, MovieRecommendation, ProcessStep } from '../types'
 
 interface Props {
   messages: ChatMessage[]
   isLoading: boolean
+  currentSteps: ProcessStep[]
   onSend: (message: string) => void
   onSelectMovie: (movie: MovieRecommendation) => void
 }
 
-export function ChatPanel({ messages, isLoading, onSend, onSelectMovie }: Props) {
+export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectMovie }: Props) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+  }, [messages, currentSteps])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -35,9 +37,11 @@ export function ChatPanel({ messages, isLoading, onSend, onSelectMovie }: Props)
         {messages.map((msg, i) => (
           <MessageBubble key={i} message={msg} onSelectMovie={onSelectMovie} />
         ))}
-        {isLoading && (
+        {isLoading && currentSteps.length > 0 && (
           <div className="flex justify-start mb-4">
-            <div className="bg-gray-100 rounded-lg px-4 py-3 text-gray-500">思考中...</div>
+            <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 max-w-[85%]">
+              <StepIndicator steps={currentSteps} isLive />
+            </div>
           </div>
         )}
         <div ref={messagesEndRef} />

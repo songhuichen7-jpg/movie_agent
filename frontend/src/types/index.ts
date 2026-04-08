@@ -6,6 +6,14 @@ export interface ChatMessage {
     graph: GraphResult[]
     rag: RagResult[]
   }
+  steps?: ProcessStep[]
+}
+
+export interface ProcessStep {
+  node: string
+  label: string
+  detail?: string
+  status: 'running' | 'done'
 }
 
 export interface MovieRecommendation {
@@ -43,4 +51,10 @@ export interface ChatResponse {
     graph: GraphResult[]
     rag: RagResult[]
   }
+}
+
+export interface StepEvent {
+  node: string
+  label: string
+  detail?: string
 }
