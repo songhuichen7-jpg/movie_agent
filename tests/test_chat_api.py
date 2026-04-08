@@ -7,7 +7,6 @@ from httpx import AsyncClient, ASGITransport
 async def test_health_endpoint(monkeypatch):
     # Set required env vars so Settings can be constructed
     monkeypatch.setenv("OPENROUTER_API_KEY", "test")
-    monkeypatch.setenv("OPENAI_API_KEY", "test")
     monkeypatch.setenv("TMDB_API_KEY", "test")
 
     from backend.main import create_app
