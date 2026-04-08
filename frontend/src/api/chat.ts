@@ -19,56 +19,46 @@ export async function sendMessage(
     return
   }
 
-  const reader = resp.body?.getReader()
-  if (!reader) return
+  const text = await resp.text()
 
-  const decoder = new TextDecoder()
-  let buffer = ''
+  // Normalize line endings and split by double newline (handle \r\n and \n)
+  const normalized = text.replace(/\r\n/g, '\n')
+  const events = normalized.split(/\n\n+/).filter(s => s.trim())
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
+  for (const event of events) {
+    const lines = event.split('\n')
+    let eventType = ''
+    const dataLines: string[] = []
 
-    buffer += decoder.decode(value, { stream: true })
-
-    // SSE events are separated by double newlines
-    const parts = buffer.split('\n\n')
-    // Last part may be incomplete
-    buffer = parts.pop() || ''
-
-    for (const part of parts) {
-      const lines = part.split('\n')
-      let eventType = ''
-      let dataLines: string[] = []
-
-      for (const line of lines) {
-        if (line.startsWith('event: ')) {
-          eventType = line.slice(7).trim()
-        } else if (line.startsWith('data: ')) {
-          dataLines.push(line.slice(6))
-        } else if (line.startsWith('data:')) {
-          dataLines.push(line.slice(5))
-        }
-      }
-
-      if (dataLines.length === 0) continue
-      const dataStr = dataLines.join('\n')
-
-      if (eventType === 'step') {
-        try {
-          onStep(JSON.parse(dataStr) as StepEvent)
-        } catch { /* ignore */ }
-      } else if (eventType === 'message') {
-        try {
-          onMessage(JSON.parse(dataStr) as ChatResponse)
-        } catch (e) {
-          console.error('Failed to parse message:', e, dataStr.slice(0, 200))
-        }
-      } else if (eventType === 'done') {
-        onDone()
-      } else if (eventType === 'error') {
-        onError('Server error')
+    for (const line of lines) {
+      const trimmed = line.trim()
+      if (trimmed.startsWith('event:')) {
+        eventType = trimmed.slice(6).trim()
+      } else if (trimmed.startsWith('data:')) {
+        dataLines.push(trimmed.slice(5).trim())
       }
     }
+
+    if (dataLines.length === 0) continue
+    const dataStr = dataLines.join('\n')
+
+    if (eventType === 'step') {
+      try {
+        onStep(JSON.parse(dataStr) as StepEvent)
+      } catch { /* ignore */ }
+    } else if (eventType === 'message') {
+      try {
+        onMessage(JSON.parse(dataStr) as ChatResponse)
+      } catch (e) {
+        console.error('[SSE] Failed to parse message:', e)
+      }
+    } else if (eventType === 'done') {
+      onDone()
+    } else if (eventType === 'error') {
+      onError('Server error')
+    }
   }
+
+  // If onDone wasn't called by an explicit done event, call it now
+  onDone()
 }
