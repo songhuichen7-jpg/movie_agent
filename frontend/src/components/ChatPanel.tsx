@@ -78,36 +78,33 @@ export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectM
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="border-t border-gray-100 bg-white p-4">
-        <div className="relative flex items-end gap-2 max-w-2xl mx-auto">
-          <div className="flex-1 relative">
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="描述你想看的电影..."
-              rows={1}
-              className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 pr-12 text-sm focus:outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
-              disabled={isLoading}
-            />
-          </div>
+      <div className="border-t border-gray-100 bg-white px-4 py-3">
+        <div className="relative max-w-2xl mx-auto">
+          <textarea
+            ref={textareaRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="描述你想看的电影..."
+            rows={1}
+            className="w-full resize-none rounded-2xl border border-gray-200 bg-gray-50 pl-4 pr-12 py-3 text-sm leading-6 focus:outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
+            disabled={isLoading}
+          />
           <button
             onClick={handleSubmit}
             disabled={isLoading || !input.trim()}
-            className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 transition-all shadow-sm"
+            className="absolute right-2 bottom-2 w-8 h-8 flex items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 transition-all"
           >
             {isLoading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <span className="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
             ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>
             )}
           </button>
         </div>
-        <p className="text-center text-xs text-gray-300 mt-2">Enter 发送 / Shift+Enter 换行</p>
+        <p className="text-center text-xs text-gray-300 mt-1.5">Enter 发送 · Shift+Enter 换行</p>
       </div>
     </div>
   )
