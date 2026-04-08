@@ -14,26 +14,26 @@ const NODE_ICONS: Record<string, string> = {
   response_node: '✍️',
 }
 
-export function StepIndicator({ steps, isLive: _isLive = false }: Props) {
+export function StepIndicator({ steps }: Props) {
   if (steps.length === 0) return null
 
   return (
-    <div className="space-y-1.5 my-2">
+    <div className="space-y-1">
       {steps.map((step, i) => (
-        <div key={i} className="flex items-center gap-2 text-xs">
+        <div key={i} className="flex items-center gap-2 text-xs py-0.5">
           <span className="w-4 text-center flex-shrink-0">
             {step.status === 'running' ? (
               <span className="inline-block w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
             ) : (
-              <span className="text-green-500">✓</span>
+              <span className="text-emerald-500 text-sm">✓</span>
             )}
           </span>
           <span className="flex-shrink-0">{NODE_ICONS[step.node] || '⚙️'}</span>
-          <span className={step.status === 'running' ? 'text-blue-600 font-medium' : 'text-gray-500'}>
+          <span className={step.status === 'running' ? 'text-blue-600 font-medium' : 'text-gray-400'}>
             {step.label}
           </span>
           {step.detail && step.status === 'done' && (
-            <span className="text-gray-400 truncate">— {step.detail}</span>
+            <span className="text-gray-300 truncate">— {step.detail}</span>
           )}
         </div>
       ))}
