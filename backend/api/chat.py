@@ -169,5 +169,14 @@ async def movie_detail(request: Request, tmdb_id: int):
 
 
 @router.get("/api/health")
-async def health():
-    return {"status": "ok"}
+async def health(request: Request):
+    checks = {"api": "ok"}
+    try:
+        neo4j: Neo4jService = request.app.state.neo4j
+        await neo4j.run_query("RETURN 1")
+        checks["neo4j"] = "ok"
+    except Exception as e:
+        checks["neo4j"] = f"error: {e}"
+
+    all_ok = all(v == "ok" for v in checks.values())
+    return {"status": "ok" if all_ok else "degraded", "checks": checks}

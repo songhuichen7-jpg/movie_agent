@@ -1,4 +1,5 @@
 # backend/config.py
+import os
 from pydantic_settings import BaseSettings
 
 
@@ -18,5 +19,16 @@ class Settings(BaseSettings):
 
     # PostgreSQL
     postgres_uri: str = "postgresql://postgres:postgres@localhost:5432/movie_agent"
+
+    # ChromaDB
+    chroma_persist_dir: str = os.getenv("CHROMA_PERSIST_DIR", "./chroma_db")
+
+    # CORS
+    allowed_origins: str = "*"
+
+    # Server
+    server_host: str = "0.0.0.0"
+    server_port: int = 8000
+    server_workers: int = 1
 
     model_config = {"env_file": ".env", "extra": "ignore"}
