@@ -20,35 +20,45 @@ async def graph_node(state: dict, neo4j_service: Neo4jService | None = None) -> 
 
 async def _handle_recommend(entities: list[dict], neo4j: Neo4jService) -> dict:
     movie_names = [e["name"] for e in entities if e["type"] == "movie"]
-    if not movie_names:
-        return {"graph_results": []}
+    genre_names = [e["name"] for e in entities if e["type"] == "genre"]
 
-    tmdb_ids = []
-    for name in movie_names:
-        results = await neo4j.run_query(
-            "MATCH (m:Movie) WHERE m.title CONTAINS $name RETURN m.tmdb_id AS tmdb_id LIMIT 1",
-            {"name": name},
-        )
-        if results:
-            tmdb_ids.append(results[0]["tmdb_id"])
+    # 有电影名：找类似电影（同导演 + 同类型）
+    if movie_names:
+        tmdb_ids = []
+        for name in movie_names:
+            results = await neo4j.run_query(
+                "MATCH (m:Movie) WHERE m.title CONTAINS $name RETURN m.tmdb_id AS tmdb_id LIMIT 1",
+                {"name": name},
+            )
+            if results:
+                tmdb_ids.append(results[0]["tmdb_id"])
 
-    if not tmdb_ids:
-        return {"graph_results": []}
+        if not tmdb_ids:
+            # 电影名没匹配到，fallback 到按类型查
+            if genre_names:
+                return await _handle_explore(entities, neo4j)
+            return {"graph_results": []}
 
-    cypher, params = Neo4jService.build_find_similar_cypher(tmdb_ids, strategy="director")
-    director_results = await neo4j.run_query(cypher, params)
+        cypher, params = Neo4jService.build_find_similar_cypher(tmdb_ids, strategy="director")
+        director_results = await neo4j.run_query(cypher, params)
 
-    cypher, params = Neo4jService.build_find_similar_cypher(tmdb_ids, strategy="genre")
-    genre_results = await neo4j.run_query(cypher, params)
+        cypher, params = Neo4jService.build_find_similar_cypher(tmdb_ids, strategy="genre")
+        genre_results = await neo4j.run_query(cypher, params)
 
-    seen = set()
-    combined = []
-    for r in director_results + genre_results:
-        if r["tmdb_id"] not in seen:
-            seen.add(r["tmdb_id"])
-            combined.append(r)
+        seen = set()
+        combined = []
+        for r in director_results + genre_results:
+            if r["tmdb_id"] not in seen:
+                seen.add(r["tmdb_id"])
+                combined.append(r)
 
-    return {"graph_results": combined}
+        return {"graph_results": combined}
+
+    # 没有电影名但有类型：按类型推荐（高分排序）
+    if genre_names:
+        return await _handle_explore(entities, neo4j)
+
+    return {"graph_results": []}
 
 
 async def _handle_relationship(entities: list[dict], neo4j: Neo4jService) -> dict:
