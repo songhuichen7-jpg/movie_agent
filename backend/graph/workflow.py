@@ -25,7 +25,7 @@ def build_workflow(llm, neo4j_service, chroma_service, checkpointer=None):
     builder.add_node("graph_node", partial(graph_node, neo4j_service=neo4j_service), retry_policy=retry)
     builder.add_node("rag_node", partial(rag_node, chroma_service=chroma_service), retry_policy=retry)
     builder.add_node("followup_node", partial(followup_node, chroma_service=chroma_service))
-    builder.add_node("response_node", partial(response_node, llm=llm, neo4j_service=neo4j_service))
+    builder.add_node("response_node", partial(response_node, neo4j_service=neo4j_service))
 
     # 边定义
     builder.add_edge(START, "entity_extract")

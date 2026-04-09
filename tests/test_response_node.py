@@ -1,13 +1,10 @@
 import pytest
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock
 from backend.graph.nodes.response_node import response_node
 
 
 @pytest.mark.asyncio
-async def test_response_node_generates_reply():
-    mock_llm = MagicMock()
-    mock_llm.ainvoke = AsyncMock(return_value=MagicMock(content="推荐《星际穿越》，和盗梦空间同为诺兰导演作品。"))
-
+async def test_response_node_prepares_prompt_and_recommendations():
     state = {
         "intent": "recommend",
         "query": "推荐类似盗梦空间的电影",
@@ -23,8 +20,10 @@ async def test_response_node_generates_reply():
         {"tmdb_id": 157336, "poster_url": "https://image.tmdb.org/t/p/w500/test.jpg"}
     ])
 
-    result = await response_node(state, llm=mock_llm, neo4j_service=mock_neo4j)
+    result = await response_node(state, neo4j_service=mock_neo4j)
+    assert "prepared_prompt" in result
     assert "recommendations" in result
     assert "context_cache" in result
-    assert len(result["messages"]) == 1
+    assert "盗梦空间" in result["prepared_prompt"]
+    assert len(result["recommendations"]) == 1
     assert result["context_cache"]["last_recommendations"] == result["recommendations"]

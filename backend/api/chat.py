@@ -27,8 +27,9 @@ class ChatRequest(BaseModel):
 
 @router.post("/api/chat")
 async def chat(request: Request, body: ChatRequest):
-    """SSE 流式对话接口，带处理步骤展示。"""
+    """SSE 流式对话接口，带处理步骤 + LLM 流式输出。"""
     graph = request.app.state.graph
+    llm = request.app.state.llm
     thread_id = body.thread_id or str(uuid.uuid4())
 
     config = {
@@ -43,33 +44,30 @@ async def chat(request: Request, body: ChatRequest):
         "graph_results": [],
         "rag_results": [],
         "recommendations": [],
+        "prepared_prompt": "",
     }
 
     async def event_generator():
-        # 收集中间结果
         collected_graph_results = []
         collected_rag_results = []
-        collected_entities = []
-        collected_intent = ""
+        prepared_prompt = ""
+        recommendations = []
 
         try:
+            # Phase 1: Run graph (entity → intent → graph/rag → response_node prepares data)
             async for chunk in graph.astream(input_state, config, stream_mode="updates"):
                 for node_name, update in chunk.items():
-                    # 发送步骤进度事件
                     step_data = {
                         "node": node_name,
                         "label": NODE_LABELS.get(node_name, node_name),
                     }
 
-                    # 收集中间数据并附加到步骤
                     if node_name == "entity_extract":
                         entities = update.get("entities", [])
-                        collected_entities = entities
                         step_data["detail"] = f"提取到 {len(entities)} 个实体: {', '.join(e['name'] for e in entities)}" if entities else "未提取到实体"
 
                     elif node_name == "intent_router":
                         intent = update.get("intent", "")
-                        collected_intent = intent
                         intent_labels = {
                             "recommend": "个性化推荐",
                             "relationship": "人物关系查询",
@@ -85,37 +83,45 @@ async def chat(request: Request, body: ChatRequest):
                         collected_graph_results.extend(results)
                         step_data["detail"] = f"找到 {len(results)} 部相关电影" if results else "未找到图谱关联"
 
-                    elif node_name == "rag_node" or node_name == "followup_node":
+                    elif node_name in ("rag_node", "followup_node"):
                         results = update.get("rag_results", [])
                         collected_rag_results.extend(results)
                         step_data["detail"] = f"匹配到 {len(results)} 条相关内容" if results else "未找到相似内容"
 
                     elif node_name == "response_node":
-                        step_data["detail"] = "回答已生成"
+                        prepared_prompt = update.get("prepared_prompt", "")
+                        recommendations = update.get("recommendations", [])
+                        step_data["detail"] = "准备完毕，正在生成..."
 
                     yield {
                         "event": "step",
                         "data": json.dumps(step_data, ensure_ascii=False),
                     }
 
-                    # response_node 完成时发送最终结果
-                    if node_name == "response_node":
-                        messages = update.get("messages", [])
-                        reply = messages[-1].get("content", "") if messages else ""
-                        recommendations = update.get("recommendations", [])
+            # Phase 2: Stream LLM response token by token
+            full_reply = ""
+            async for chunk in llm.astream(prepared_prompt):
+                token = chunk.content
+                if token:
+                    full_reply += token
+                    yield {
+                        "event": "token",
+                        "data": json.dumps({"text": token}, ensure_ascii=False),
+                    }
 
-                        yield {
-                            "event": "message",
-                            "data": json.dumps({
-                                "thread_id": thread_id,
-                                "reply": reply,
-                                "recommendations": recommendations,
-                                "sources": {
-                                    "graph": collected_graph_results,
-                                    "rag": collected_rag_results,
-                                },
-                            }, ensure_ascii=False),
-                        }
+            # Phase 3: Send final message with full data
+            yield {
+                "event": "message",
+                "data": json.dumps({
+                    "thread_id": thread_id,
+                    "reply": full_reply,
+                    "recommendations": recommendations,
+                    "sources": {
+                        "graph": collected_graph_results,
+                        "rag": collected_rag_results,
+                    },
+                }, ensure_ascii=False),
+            }
 
             yield {"event": "done", "data": "{}"}
         except Exception as e:

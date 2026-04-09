@@ -9,20 +9,24 @@ export function useChat() {
   const [selectedMovie, setSelectedMovie] = useState<MovieRecommendation | null>(null)
   const [lastSources, setLastSources] = useState<ChatResponse['sources'] | null>(null)
   const [currentSteps, setCurrentSteps] = useState<ProcessStep[]>([])
+  const [streamingText, setStreamingText] = useState('')
   const stepsRef = useRef<ProcessStep[]>([])
+  const streamingRef = useRef('')
 
   const send = useCallback(async (content: string) => {
     const userMsg: ChatMessage = { role: 'user', content }
     setMessages(prev => [...prev, userMsg])
     setIsLoading(true)
     setCurrentSteps([])
+    setStreamingText('')
     stepsRef.current = []
+    streamingRef.current = ''
 
     await sendMessage(
       content,
       threadId,
+      // onStep
       (step: StepEvent) => {
-        // Mark previous steps as done, add new step as running
         const updated: ProcessStep[] = [
           ...stepsRef.current.map(s => ({ ...s, status: 'done' as const })),
           { node: step.node, label: step.label, detail: step.detail, status: 'running' as const },
@@ -30,12 +34,15 @@ export function useChat() {
         stepsRef.current = updated
         setCurrentSteps([...updated])
       },
+      // onToken -- streaming LLM output
+      (text: string) => {
+        streamingRef.current += text
+        setStreamingText(streamingRef.current)
+      },
+      // onMessage -- final complete message with recommendations
       (data: ChatResponse) => {
         if (!threadId) setThreadId(data.thread_id)
-        // Mark all steps as done
         const finalSteps = stepsRef.current.map(s => ({ ...s, status: 'done' as const }))
-        stepsRef.current = finalSteps
-        setCurrentSteps([...finalSteps])
 
         const assistantMsg: ChatMessage = {
           role: 'assistant',
@@ -46,15 +53,23 @@ export function useChat() {
         }
         setMessages(prev => [...prev, assistantMsg])
         setLastSources(data.sources)
+        setStreamingText('')
+        streamingRef.current = ''
       },
+      // onDone
       () => {
         setIsLoading(false)
         setCurrentSteps([])
+        setStreamingText('')
+        streamingRef.current = ''
       },
+      // onError
       (error: string) => {
         setMessages(prev => [...prev, { role: 'assistant', content: `错误: ${error}` }])
         setIsLoading(false)
         setCurrentSteps([])
+        setStreamingText('')
+        streamingRef.current = ''
       },
     )
   }, [threadId])
@@ -65,7 +80,8 @@ export function useChat() {
     setSelectedMovie(null)
     setLastSources(null)
     setCurrentSteps([])
+    setStreamingText('')
   }, [])
 
-  return { messages, isLoading, send, resetChat, selectedMovie, setSelectedMovie, lastSources, currentSteps }
+  return { messages, isLoading, send, resetChat, selectedMovie, setSelectedMovie, lastSources, currentSteps, streamingText }
 }

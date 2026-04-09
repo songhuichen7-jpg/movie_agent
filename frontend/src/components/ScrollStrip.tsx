@@ -75,9 +75,9 @@ export function ScrollStrip({ children }: Props) {
       {canScrollLeft && (
         <button
           onClick={() => scroll(-1)}
-          className="absolute left-0 top-0 bottom-0 z-10 w-8 flex items-center justify-center bg-gradient-to-r from-gray-950 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-gray-800/90 border border-gray-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-700"
         >
-          <span className="text-white/70 text-lg">‹</span>
+          <span className="text-white text-base font-bold">‹</span>
         </button>
       )}
 
@@ -99,9 +99,9 @@ export function ScrollStrip({ children }: Props) {
       {canScrollRight && (
         <button
           onClick={() => scroll(1)}
-          className="absolute right-0 top-0 bottom-0 z-10 w-8 flex items-center justify-center bg-gradient-to-l from-gray-950 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-gray-800/90 border border-gray-600 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-700"
         >
-          <span className="text-white/70 text-lg">›</span>
+          <span className="text-white text-base font-bold">›</span>
         </button>
       )}
     </div>

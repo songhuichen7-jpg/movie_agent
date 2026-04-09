@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { MessageBubble } from './MessageBubble'
 import { StepIndicator } from './StepIndicator'
 import { SkeletonCards } from './SkeletonCards'
@@ -8,6 +10,7 @@ interface Props {
   messages: ChatMessage[]
   isLoading: boolean
   currentSteps: ProcessStep[]
+  streamingText: string
   onSend: (message: string) => void
   onSelectMovie: (movie: MovieRecommendation) => void
   selectedMovieId?: number
@@ -22,7 +25,7 @@ const QUICK_PROMPTS = [
   { icon: '😢', label: '按心情推荐', prompt: '心情低落时适合看什么电影' },
 ]
 
-export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectMovie, selectedMovieId }: Props) {
+export function ChatPanel({ messages, isLoading, currentSteps, streamingText, onSend, onSelectMovie, selectedMovieId }: Props) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -90,15 +93,22 @@ export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectM
 
         {/* Live loading state */}
         {isLoading && (
-          <div className="flex justify-start mb-4 space-y-3">
+          <div className="flex justify-start mb-4">
             <div className="max-w-[92%] space-y-3">
               {currentSteps.length > 0 && (
                 <div className="bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-3">
                   <StepIndicator steps={currentSteps} isLive />
                 </div>
               )}
-              {/* Skeleton cards while loading */}
-              <SkeletonCards />
+              {/* Streaming text */}
+              {streamingText && (
+                <div className="prose-chat text-sm text-gray-300 leading-relaxed">
+                  <Markdown remarkPlugins={[remarkGfm]}>{streamingText}</Markdown>
+                  <span className="inline-block w-1.5 h-4 bg-blue-400 animate-pulse ml-0.5 align-middle" />
+                </div>
+              )}
+              {/* Skeleton cards while no text yet */}
+              {!streamingText && <SkeletonCards />}
             </div>
           </div>
         )}

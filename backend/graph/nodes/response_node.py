@@ -1,5 +1,3 @@
-from langchain_openai import ChatOpenAI
-
 from backend.services.neo4j_service import Neo4jService
 
 
@@ -23,9 +21,9 @@ RAG 检索结果:
 
 async def response_node(
     state: dict,
-    llm: ChatOpenAI | None = None,
     neo4j_service: Neo4jService | None = None,
 ) -> dict:
+    """准备 LLM prompt 和推荐列表，不调用 LLM（由 chat.py 流式调用）。"""
     query = state["query"]
     intent = state["intent"]
     graph_results = state.get("graph_results", [])
@@ -38,9 +36,6 @@ async def response_node(
         rag_results=_format_results(rag_results),
     )
 
-    response = await llm.ainvoke(prompt)
-    reply = response.content
-
     # 合并推荐列表（去重）
     seen = set()
     recommendations = []
@@ -50,7 +45,7 @@ async def response_node(
             seen.add(tmdb_id)
             recommendations.append(dict(r))
 
-    # 补充 poster_url：从 graph_results 建映射，缺的从 Neo4j 查
+    # 补充 poster_url
     poster_map = {r["tmdb_id"]: r["poster_url"] for r in graph_results if r.get("poster_url")}
     missing_ids = [r["tmdb_id"] for r in recommendations if not r.get("poster_url") and r["tmdb_id"] not in poster_map]
 
@@ -74,7 +69,7 @@ async def response_node(
     }
 
     return {
-        "messages": [{"role": "assistant", "content": reply}],
+        "prepared_prompt": prompt,
         "recommendations": recommendations,
         "context_cache": context_cache,
     }

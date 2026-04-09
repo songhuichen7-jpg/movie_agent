@@ -4,6 +4,7 @@ export async function sendMessage(
   message: string,
   threadId: string | null,
   onStep: (step: StepEvent) => void,
+  onToken: (text: string) => void,
   onMessage: (data: ChatResponse) => void,
   onDone: () => void,
   onError: (error: string) => void,
@@ -30,10 +31,8 @@ export async function sendMessage(
     if (done) break
 
     buffer += decoder.decode(value, { stream: true })
-    // Normalize \r\n to \n
     buffer = buffer.replace(/\r\n/g, '\n')
 
-    // SSE events separated by double newline
     const parts = buffer.split('\n\n')
     buffer = parts.pop() || ''
 
@@ -56,6 +55,11 @@ export async function sendMessage(
 
       if (eventType === 'step') {
         try { onStep(JSON.parse(dataStr)) } catch { /* skip */ }
+      } else if (eventType === 'token') {
+        try {
+          const { text } = JSON.parse(dataStr)
+          if (text) onToken(text)
+        } catch { /* skip */ }
       } else if (eventType === 'message') {
         try { onMessage(JSON.parse(dataStr)) } catch (e) {
           console.error('[SSE] message parse error:', e)

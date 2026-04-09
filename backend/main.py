@@ -41,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         app.state.graph = graph
         app.state.neo4j = neo4j
+        app.state.llm = llm
 
         yield
 

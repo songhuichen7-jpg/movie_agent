@@ -18,3 +18,4 @@ class MovieAgentState(TypedDict):
     rag_results: Annotated[list, operator.add]
     recommendations: list
     context_cache: dict
+    prepared_prompt: str
