@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { MessageBubble } from './MessageBubble'
 import { StepIndicator } from './StepIndicator'
+import { SkeletonCards } from './SkeletonCards'
 import type { ChatMessage, MovieRecommendation, ProcessStep } from '../types'
 
 interface Props {
@@ -9,9 +10,19 @@ interface Props {
   currentSteps: ProcessStep[]
   onSend: (message: string) => void
   onSelectMovie: (movie: MovieRecommendation) => void
+  selectedMovieId?: number
 }
 
-export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectMovie }: Props) {
+const QUICK_PROMPTS = [
+  { icon: '🔍', label: '找类似电影', prompt: '推荐类似盗梦空间的电影' },
+  { icon: '⚔️', label: '对比两部片', prompt: '对比肖申克的救赎和教父' },
+  { icon: '🎭', label: '按类型推荐', prompt: '推荐几部经典科幻电影' },
+  { icon: '🌟', label: '高分必看', prompt: '推荐评分最高的动画电影' },
+  { icon: '🎬', label: '导演作品', prompt: '诺兰导演的电影有哪些' },
+  { icon: '😢', label: '按心情推荐', prompt: '心情低落时适合看什么电影' },
+]
+
+export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectMovie, selectedMovieId }: Props) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -20,7 +31,6 @@ export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectM
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, currentSteps])
 
-  // Auto-resize textarea
   useEffect(() => {
     const el = textareaRef.current
     if (el) {
@@ -43,42 +53,60 @@ export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectM
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-gray-950">
       <div className="flex-1 overflow-y-auto px-6 py-4">
+        {/* Empty state */}
         {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full gap-6">
-            <div className="text-5xl">🎬</div>
-            <div className="text-center">
-              <p className="text-gray-800 font-medium text-lg">Movie Agent</p>
-              <p className="text-gray-400 text-sm mt-1">你的 AI 电影推荐助手</p>
+          <div className="flex flex-col items-center justify-center h-full gap-8">
+            <div className="text-center space-y-2">
+              <div className="text-5xl mb-3">🎬</div>
+              <p className="text-lg font-semibold text-gray-200">Movie Agent</p>
+              <p className="text-sm text-gray-500">你的 AI 电影推荐助手 — 搜索、对比、发现好片</p>
             </div>
-            <div className="flex flex-wrap gap-2 justify-center max-w-md">
-              {['推荐类似盗梦空间的电影', '科幻片入门推荐', '肖申克的救赎和教父对比'].map(q => (
+            <div className="grid grid-cols-3 gap-2.5 max-w-md">
+              {QUICK_PROMPTS.map(q => (
                 <button
-                  key={q}
-                  onClick={() => onSend(q)}
-                  className="text-sm px-3 py-1.5 rounded-full border border-gray-200 text-gray-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition-all"
+                  key={q.label}
+                  onClick={() => onSend(q.prompt)}
+                  className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-gray-800 bg-gray-900/50 hover:bg-gray-800 hover:border-gray-600 transition-all group"
                 >
-                  {q}
+                  <span className="text-xl group-hover:scale-110 transition-transform">{q.icon}</span>
+                  <span className="text-xs text-gray-400 group-hover:text-gray-200 transition-colors">{q.label}</span>
                 </button>
               ))}
             </div>
           </div>
         )}
+
+        {/* Messages */}
         {messages.map((msg, i) => (
-          <MessageBubble key={i} message={msg} onSelectMovie={onSelectMovie} />
+          <MessageBubble
+            key={i}
+            message={msg}
+            onSelectMovie={onSelectMovie}
+            selectedMovieId={selectedMovieId}
+          />
         ))}
-        {isLoading && currentSteps.length > 0 && (
-          <div className="flex justify-start mb-4">
-            <div className="bg-white border border-gray-100 rounded-2xl px-4 py-3 max-w-[85%] shadow-sm">
-              <StepIndicator steps={currentSteps} isLive />
+
+        {/* Live loading state */}
+        {isLoading && (
+          <div className="flex justify-start mb-4 space-y-3">
+            <div className="max-w-[92%] space-y-3">
+              {currentSteps.length > 0 && (
+                <div className="bg-gray-800/60 border border-gray-700/50 rounded-xl px-4 py-3">
+                  <StepIndicator steps={currentSteps} isLive />
+                </div>
+              )}
+              {/* Skeleton cards while loading */}
+              <SkeletonCards />
             </div>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="border-t border-gray-100 bg-white px-4 py-3">
+      {/* Input area */}
+      <div className="border-t border-gray-800 bg-gray-900/60 backdrop-blur-md px-4 py-3">
         <div className="relative max-w-2xl mx-auto">
           <textarea
             ref={textareaRef}
@@ -87,16 +115,16 @@ export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectM
             onKeyDown={handleKeyDown}
             placeholder="描述你想看的电影..."
             rows={1}
-            className="w-full resize-none rounded-2xl border border-gray-200 bg-gray-50 pl-4 pr-12 py-3 text-sm leading-6 focus:outline-none focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-gray-400"
+            className="w-full resize-none rounded-2xl border border-gray-700 bg-gray-800/80 pl-4 pr-12 py-3 text-sm leading-6 text-gray-100 placeholder:text-gray-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
             disabled={isLoading}
           />
           <button
             onClick={handleSubmit}
             disabled={isLoading || !input.trim()}
-            className="absolute right-2 bottom-2 w-8 h-8 flex items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 transition-all"
+            className="absolute right-2 bottom-2 w-8 h-8 flex items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-500 disabled:bg-gray-700 disabled:text-gray-500 transition-all"
           >
             {isLoading ? (
-              <span className="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <span className="inline-block w-3.5 h-3.5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
             ) : (
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M12 5l7 7-7 7" />
@@ -104,7 +132,7 @@ export function ChatPanel({ messages, isLoading, currentSteps, onSend, onSelectM
             )}
           </button>
         </div>
-        <p className="text-center text-xs text-gray-300 mt-1.5">Enter 发送 · Shift+Enter 换行</p>
+        <p className="text-center text-[10px] text-gray-600 mt-1.5">Enter 发送 · Shift+Enter 换行</p>
       </div>
     </div>
   )

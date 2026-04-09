@@ -1,1 +1,54 @@
 @import "tailwindcss";
+
+/* Dark theme base */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-gray-950 text-gray-100;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-700 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-600;
+}
+
+/* Horizontal scroll card strip */
+.card-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.card-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Skeleton pulse */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, theme(--color-gray-800) 25%, theme(--color-gray-700) 50%, theme(--color-gray-800) 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Markdown prose in dark mode */
+.prose-chat p { margin: 0.4em 0; }
+.prose-chat ul, .prose-chat ol { margin: 0.4em 0; padding-left: 1.5em; }
+.prose-chat li { margin: 0.15em 0; }
+.prose-chat strong { @apply text-white font-semibold; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { @apply text-white font-bold mt-3 mb-1; }
+.prose-chat code { @apply bg-gray-800 text-amber-400 px-1 py-0.5 rounded text-xs; }
+.prose-chat a { @apply text-blue-400 underline; }

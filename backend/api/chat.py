@@ -6,6 +6,8 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
+from backend.services.neo4j_service import Neo4jService
+
 router = APIRouter()
 
 NODE_LABELS = {
@@ -120,6 +122,44 @@ async def chat(request: Request, body: ChatRequest):
             yield {"event": "error", "data": json.dumps({"error": str(e)})}
 
     return EventSourceResponse(event_generator())
+
+
+@router.get("/api/movie/{tmdb_id}")
+async def movie_detail(request: Request, tmdb_id: int):
+    """获取电影详情：剧情简介 + 导演 + 演员。"""
+    neo4j: Neo4jService = request.app.state.neo4j
+
+    movie_rows = await neo4j.run_query(
+        "MATCH (m:Movie {tmdb_id: $id}) RETURN m.title AS title, m.overview AS overview, m.rating AS rating, m.poster_url AS poster_url",
+        {"id": tmdb_id},
+    )
+    movie = movie_rows[0] if movie_rows else {}
+
+    directors = await neo4j.run_query(
+        "MATCH (m:Movie {tmdb_id: $id})-[:DIRECTED_BY]->(p:Person) RETURN p.name AS name",
+        {"id": tmdb_id},
+    )
+
+    actors = await neo4j.run_query(
+        "MATCH (m:Movie {tmdb_id: $id})-[:ACTED_BY]->(p:Person) RETURN p.name AS name LIMIT 6",
+        {"id": tmdb_id},
+    )
+
+    genres = await neo4j.run_query(
+        "MATCH (m:Movie {tmdb_id: $id})-[:HAS_GENRE]->(g:Genre) RETURN g.name AS name",
+        {"id": tmdb_id},
+    )
+
+    return {
+        "tmdb_id": tmdb_id,
+        "title": movie.get("title", ""),
+        "overview": movie.get("overview", ""),
+        "rating": movie.get("rating"),
+        "poster_url": movie.get("poster_url"),
+        "directors": [d["name"] for d in directors],
+        "actors": [a["name"] for a in actors],
+        "genres": [g["name"] for g in genres],
+    }
 
 
 @router.get("/api/health")

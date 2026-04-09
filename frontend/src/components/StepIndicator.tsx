@@ -25,15 +25,15 @@ export function StepIndicator({ steps }: Props) {
             {step.status === 'running' ? (
               <span className="inline-block w-3 h-3 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
             ) : (
-              <span className="text-emerald-500 text-sm">✓</span>
+              <span className="text-emerald-400 text-sm">✓</span>
             )}
           </span>
           <span className="flex-shrink-0">{NODE_ICONS[step.node] || '⚙️'}</span>
-          <span className={step.status === 'running' ? 'text-blue-600 font-medium' : 'text-gray-400'}>
+          <span className={step.status === 'running' ? 'text-blue-400 font-medium' : 'text-gray-500'}>
             {step.label}
           </span>
           {step.detail && step.status === 'done' && (
-            <span className="text-gray-300 truncate">— {step.detail}</span>
+            <span className="text-gray-600 truncate">— {step.detail}</span>
           )}
         </div>
       ))}
