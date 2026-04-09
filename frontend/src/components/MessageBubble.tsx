@@ -3,6 +3,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { ChatMessage, MovieRecommendation } from '../types'
 import { MovieCard } from './MovieCard'
+import { ScrollStrip } from './ScrollStrip'
 import { StepIndicator } from './StepIndicator'
 
 interface Props {
@@ -48,7 +49,7 @@ export function MessageBubble({ message, onSelectMovie, selectedMovieId }: Props
         {/* Recommendations carousel */}
         {recs.length > 0 && (
           <div className="space-y-2">
-            <div className="flex gap-3 overflow-x-auto card-scroll pb-2">
+            <ScrollStrip>
               {visibleRecs.map((movie) => (
                 <MovieCard
                   key={movie.tmdb_id}
@@ -57,7 +58,7 @@ export function MessageBubble({ message, onSelectMovie, selectedMovieId }: Props
                   onClick={() => onSelectMovie(movie)}
                 />
               ))}
-            </div>
+            </ScrollStrip>
             {hasMore && !showAll && (
               <button
                 onClick={() => setShowAll(true)}
