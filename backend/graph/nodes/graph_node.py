@@ -72,8 +72,40 @@ async def _handle_relationship(entities: list[dict], neo4j: Neo4jService) -> dic
 
 async def _handle_explore(entities: list[dict], neo4j: Neo4jService) -> dict:
     genres = [e["name"] for e in entities if e["type"] == "genre"]
+    persons = [e["name"] for e in entities if e["type"] == "person"]
+
+    results = []
+
+    # 按类型探索
     if genres:
         cypher, params = Neo4jService.build_explore_genre_cypher(genres[0])
-        results = await neo4j.run_query(cypher, params)
-        return {"graph_results": results}
-    return {"graph_results": []}
+        results.extend(await neo4j.run_query(cypher, params))
+
+    # 按导演/演员探索
+    if persons:
+        for name in persons:
+            rows = await neo4j.run_query(
+                """
+                MATCH (m:Movie)-[:DIRECTED_BY]->(p:Person)
+                WHERE p.name CONTAINS $name
+                RETURN m.tmdb_id AS tmdb_id, m.title AS title, m.rating AS rating, m.poster_url AS poster_url, p.name AS shared_director
+                ORDER BY m.rating DESC LIMIT 20
+                """,
+                {"name": name},
+            )
+            results.extend(rows)
+
+            # 也查出演的电影
+            if not rows:
+                rows = await neo4j.run_query(
+                    """
+                    MATCH (m:Movie)-[:ACTED_BY]->(p:Person)
+                    WHERE p.name CONTAINS $name
+                    RETURN m.tmdb_id AS tmdb_id, m.title AS title, m.rating AS rating, m.poster_url AS poster_url
+                    ORDER BY m.rating DESC LIMIT 20
+                    """,
+                    {"name": name},
+                )
+                results.extend(rows)
+
+    return {"graph_results": results}
