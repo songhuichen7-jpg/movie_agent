@@ -17,7 +17,7 @@ def create_llm(settings: Settings) -> ChatOpenAI:
 def create_embeddings(settings: Settings) -> OpenAIEmbeddings:
     """创建 Embedding 实例，通过 OpenRouter 调用 text-embedding-3-small。"""
     return OpenAIEmbeddings(
-        model="openai/text-embedding-3-small",
+        model=settings.embedding_model,
         api_key=settings.openrouter_api_key,
         base_url=settings.openrouter_base_url,
     )
